@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f8f5ef">
+<title>أيام مع الصلاة 2027</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#f8f5ef;
+ color:#514b48;
+ font-family:Arial,sans-serif;
+ padding:18px;
+}
+header{text-align:center;padding:25px 5px}
+h1{color:#8b6474;font-size:27px}
+.subtitle{color:#928783;font-size:14px}
+.box{
+ background:white;
+ border-radius:18px;
+ padding:17px;
+ margin:15px 0;
+ box-shadow:0 3px 15px #00000008;
+}
+h2{font-size:18px;color:#8b6474}
+select,input{
+ padding:11px;
+ border:1px solid #e5d9d7;
+ border-radius:10px;
+ background:#fff;
+ color:#514b48;
+ width:100%;
+ margin:7px 0;
+ font-size:15px;
+}
+.month{margin-bottom:25px}
+.month h3{color:#9b7180}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(7,1fr);
+ gap:5px;
+}
+.day{
+ aspect-ratio:1;
+ border:1px solid #eee4df;
+ border-radius:7px;
+ background:#fff;
+ font-size:12px;
+ color:#514b48;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ cursor:pointer;
+}
+.day.empty{visibility:hidden}
+.day.today{outline:2px solid #9b7180}
+.pink{background:#edb9cc!important}
+.orange{background:#f6c28c!important}
+.yellow{background:#f4df83!important}
+.green{background:#b9d8b5!important}
+.blue{background:#b9d8eb!important}
+.gray{background:#c8c8c8!important}
+.legend{
+ display:flex;
+ align-items:center;
+ gap:9px;
+ margin:11px 0;
+ font-size:13px;
+}
+.dot{
+ width:19px;height:19px;
+ border-radius:5px;
+ flex-shrink:0;
+}
+.stats{line-height:2.2;font-size:14px}
+button{
+ background:#a77d8d;
+ color:white;
+ border:0;
+ padding:12px 20px;
+ border-radius:10px;
+ cursor:pointer;
+}
+footer{text-align:center;color:#9a8c85;font-size:13px;padding:25px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🌷 أيامٌ مع الصلاة</h1>
+<div class="subtitle">رحلتي مع الصلاة • 2027</div>
+<p>﴿ وَأَقِمِ الصَّلَاةَ لِذِكْرِي ﴾</p>
+</header>
+
+<div class="box">
+<h2>🌸 تقويمي السنوي</h2>
+<p>اختاري الشهر لتشاهدي أيامه وتلوّني كل يوم حسب إنجازك.</p>
+<select id="monthSelect"></select>
+</div>
+
+<div class="box">
+<h2>🎨 دليل الألوان</h2>
+
+<div class="legend"><span class="dot pink"></span> صليت الصلوات الخمس بخشوع وطمأنينة.</div>
+<div class="legend"><span class="dot orange"></span> صليت الصلوات الخمس لكن خشوعي كان قليلاً.</div>
+<div class="legend"><span class="dot yellow"></span> لم أكمل الصلوات الخمس.</div>
+<div class="legend"><span class="dot green"></span> صليت الصلوات الخمس وحافظت على أذكاري.</div>
+<div class="legend"><span class="dot blue"></span> يوم بدأت فيه من جديد.</div>
+<div class="legend"><span class="dot gray"></span> لم أصلِّ أي صلاة في ذلك اليوم.</div>
+</div>
+
+<div class="box">
+<h2 id="monthTitle">كانون الثاني</h2>
+<div class="grid" id="calendar"></div>
+</div>
+
+<div class="box">
+<h2>📊 إحصائيات رحلتي</h2>
+<div class="stats" id="stats"></div>
+</div>
+
+<div class="box">
+<h2>🔔 تذكير نهاية اليوم</h2>
+<p>تذكّري تسجيل يومك الساعة العاشرة مساءً.</p>
+<button onclick="notifyMe()">تفعيل تذكير الساعة 10</button>
+<p id="notice"></p>
+</div>
+
+<div class="box">
+<h2>📍 مدينتي</h2>
+<input id="city" placeholder="اكتبي اسم مدينتك">
+<button onclick="saveCity()">حفظ المدينة</button>
+<p id="cityMessage"></p>
+</div>
+
+<footer>
+اللهم اجعل الصلاة قرة أعيننا 🤍
+<br><br>
+كل يوم فرصة جديدة للقرب من الله
+</footer>
+
+<script>
+const names=[
+"كانون الثاني","شباط","آذار","نيسان",
+"أيار","حزيران","تموز","آب",
+"أيلول","تشرين الأول","تشرين الثاني","كانون الأول"
+];
+
+const colors=["pink","orange","yellow","green","blue","gray"];
+const dataKey="prayerCalendar2027";
+let data=JSON.parse(localStorage.getItem(dataKey)||"{}");
+
+const select=document.getElementById("monthSelect");
+
+names.forEach((name,i)=>{
+ let option=document.createElement("option");
+ option.value=i;
+ option.textContent=name;
+ select.appendChild(option);
+});
+
+select.value=new Date().getFullYear()===2027
+ ?new Date().getMonth():0;
+
+function render(){
+ const m=Number(select.value);
+ document.getElementById("monthTitle").textContent=names[m];
+ const cal=document.getElementById("calendar");
+ cal.innerHTML="";
+
+ const weekdays=["ح","ن","ث","ر","خ","ج","س"];
+ weekdays.forEach(d=>{
+  let el=document.createElement("div");
+  el.textContent=d;
+  el.style.textAlign="center";
+  el.style.padding="5px 0";
+  cal.appendChild(el);
+ });
+
+ const first=new Date(2027,m,1).getDay();
+ const count=new Date(2027,m+1,0).getDate();
+
+ for(let i=0;i<first;i++){
+  let empty=document.createElement("div");
+  empty.className="day empty";
+  cal.appendChild(empty);
+ }
+
+ for(let d=1;d<=count;d++){
+  let key=`2027-${m+1}-${d}`;
+  let el=document.createElement("button");
+  el.className="day "+(data[key]||"");
+  el.textContent=d;
+
+  if(new Date().getFullYear()===2027 &&
+     new Date().getMonth()===m &&
+     new Date().getDate()===d){
+      el.classList.add("today");
+  }
+
+  el.onclick=()=>chooseColor(key);
+  cal.appendChild(el);
+ }
+ updateStats();
+}
+
+function chooseColor(key){
+ const choice=prompt(
+ "اختاري لون اليوم بكتابة رقمه:\n"+
+ "1 - وردي: الصلوات الخمس بخشوع\n"+
+ "2 - برتقالي: الصلوات الخمس بخشوع قليل\n"+
+ "3 - أصفر: لم أُكمل الصلوات\n"+
+ "4 - أخضر: الصلوات الخمس مع الأذكار\n"+
+ "5 - أزرق: بدأت من جديد\n"+
+ "6 - رمادي: لم أصلِّ أي صلاة\n"+
+ "0 - مسح اللون"
+ );
+
+ const map={
+ "1":"pink","2":"orange","3":"yellow",
+ "4":"green","5":"blue","6":"gray"
+ };
+
+ if(choice==="0") delete data[key];
+ else if(map[choice]) data[key]=map[choice];
+ else return;
+
+ localStorage.setItem(dataKey,JSON.stringify(data));
+ render();
+}
+
+function updateStats(){
+ let counts={pink:0,orange:0,yellow:0,green:0,blue:0,gray:0};
+
+ Object.values(data).forEach(c=>{
+  if(counts[c]!==undefined)counts[c]++;
+ });
+
+ document.getElementById("stats").innerHTML=
+ "🩷 الوردي: "+counts.pink+" يوم<br>"+
+ "🧡 البرتقالي: "+counts.orange+" يوم<br>"+
+ "💛 الأصفر: "+counts.yellow+" يوم<br>"+
+ "💚 الأخضر: "+counts.green+" يوم<br>"+
+ "🩵 الأزرق: "+counts.blue+" يوم<br>"+
+ "🩶 الرمادي: "+counts.gray+" يوم<br>"+
+ "<b>الأيام المسجلة: "+
+ Object.keys(data).length+" من 365</b>";
+}
+
+function saveCity(){
+ const city=document.getElementById("city").value.trim();
+ if(!city)return;
+ localStorage.setItem("prayerCity",city);
+ document.getElementById("cityMessage").textContent=
+ "تم حفظ مدينتك: "+city+" 🤍";
+}
+
+document.getElementById("city").value=
+ localStorage.getItem("prayerCity")||"";
+
+function notifyMe(){
+ if(!("Notification" in window)){
+  document.getElementById("notice").textContent=
+  "المتصفح لا يدعم الإشعارات.";
+  return;
+ }
+
+ Notification.requestPermission().then(p=>{
+  document.getElementById("notice").textContent=
+  p==="granted"?
+  "تم السماح بالإشعارات. التذكير التلقائي يحتاج إعداد خدمة إضافية.":
+  "لم يتم السماح بالإشعارات.";
+ });
+}
+
+select.addEventListener("change",render);
+render();
+</script>
+
+</body>
+</html>
