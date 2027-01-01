@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f8f5ef">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f8f5ef">
@@ -271,5 +273,11 @@ if([...document.getElementById("city").options].some(o=>o.value===savedCity))doc
 if(savedCity==="Other"){document.getElementById("otherCity").style.display="block";document.getElementById("otherCity").value=localStorage.getItem("prayerOtherCity")||""}
 updatePalette();render();
 </script>
-</body>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js");
+  });
+}
+</script></body>
 </html>
